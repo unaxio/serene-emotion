@@ -40,7 +40,12 @@ def get_feeling_value(value):
 
 # 图像识别函数
 def predict_emotion_from_image(frame):
+    import time
+
+    detect_start = time.time()
     faces = RetinaFace.detect_faces(frame)
+    detect_time = time.time() - detect_start
+
     if not isinstance(faces, dict) or len(faces) == 0:
         return None, None, None
 
@@ -57,10 +62,15 @@ def predict_emotion_from_image(frame):
     roi = img_to_array(roi)
     roi = np.expand_dims(roi, axis=0)
 
+    predict_start = time.time()
     preds = emotion_classifier.predict(roi)[0]  # shape: (7,)
+    predict_time = time.time() - predict_start
+
     label = EMOTIONS[preds.argmax()]
 
     confidence = float(preds.max() * 100)  # 百分比
+    print(f"[检测细分] 人脸检测: {detect_time:.3f}s | 表情预测: {predict_time:.3f}s")
+
     return label, confidence, preds
 
 
@@ -127,6 +137,24 @@ async def recognize_emotion_upload(file: UploadFile = File(...)):
               f"转换: {convert_time-read_time:.3f}s | "
               f"总检测+预测: {detect_time:.3f}s | "
               f"表情: {label}")
+
+        # 构建返回结果（复用原来的逻辑）
+        value = EMOTION_MAP.get(label, 0)
+        feelingValue = get_feeling_value(value)
+        emotionValueList = {EMOTIONS[i]: round(float(preds[i] * 100)) for i in range(len(EMOTIONS))}
+        emotionValueList = dict(sorted(emotionValueList.items(), key=lambda x: x[1], reverse=True))
+
+        return {
+            "emotionSign": label,
+            "emotionFlag": value,
+            "emotionValue": round(confidence),
+            "feelingValue": feelingValue,
+            "emotionValueList": emotionValueList
+        }
+
+    except Exception as e:
+        print(f"[Python错误] {e}")
+        return {"code": 400, "msg": f"图片解析失败: {e}"}
 
 
 # 启动服务
