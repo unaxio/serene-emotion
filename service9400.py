@@ -98,53 +98,36 @@ def recognize_emotion_detail(request: ImgUrlRequest):
         "emotionValueList": emotionValueList
     }
 
-
 @app.post("/emotion_upload")
 async def recognize_emotion_upload(file: UploadFile = File(...)):
     import time
     start_total = time.time()
-    
+
     try:
         contents = await file.read()
         read_time = time.time()
-        
+
         image = Image.open(BytesIO(contents)).convert("RGB")
         frame = cv2.cvtColor(np.array(image), cv2.COLOR_RGB2BGR)
         convert_time = time.time()
-        
-        # 人脸检测计时
+
+        # 直接调用现有的识别函数
         detect_start = time.time()
-        faces = RetinaFace.detect_faces(frame)
+        label, confidence, preds = predict_emotion_from_image(frame)
         detect_time = time.time() - detect_start
-        
-        if not isinstance(faces, dict) or len(faces) == 0:
+
+        if label is None:
             return {"code": 404, "msg": "未检测到人脸"}
-        
-        # 找最大人脸（很快，忽略）
-        best_face = max(...)
-        
-        # 表情识别计时
-        predict_start = time.time()
-        preds = emotion_classifier.predict(roi)[0]
-        predict_time = time.time() - predict_start
-        
-        label = EMOTIONS[preds.argmax()]
-        confidence = float(preds.max() * 100)
-        
+
         total_time = time.time() - start_total
-        
+
         # 打印详细耗时
         print(f"[Python性能] 总耗时: {total_time:.3f}s | "
               f"读取: {read_time-start_total:.3f}s | "
               f"转换: {convert_time-read_time:.3f}s | "
-              f"人脸检测: {detect_time:.3f}s | "
-              f"表情预测: {predict_time:.3f}s | "
+              f"总检测+预测: {detect_time:.3f}s | "
               f"表情: {label}")
-    
-    except Exception as e:
-        return {"code": 400, "msg": f"图片解析失败: {e}"}
-    
-    # ... 返回结果
+
 
 # 启动服务
 if __name__ == "__main__":
