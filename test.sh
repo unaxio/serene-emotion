@@ -25,7 +25,7 @@ echo "-----------------------------------"
 # -s: 静默模式（不显示进度条）
 # -S: 显示错误信息
 # -F: 模拟表单文件上传，'file' 对应 FastAPI 接口中的参数名
-response=$(curl -v -s -S -X POST "$API_URL" \
+response=$(curl -s -S --fail -X POST "$API_URL" \
      -H "accept: application/json" \
      -H "Content-Type: multipart/form-data" \
      -F "file=@$FILE_PATH")
@@ -36,11 +36,15 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 
-# 打印格式化后的结果（如果你安装了 jq，可以使用 | jq）
+# 打印格式化后的结果
 if command -v jq &> /dev/null; then
-    echo "$response" | jq
+    # 检查 response 是否为空或非 JSON 格式
+    if echo "$response" | jq . > /dev/null 2>&1; then
+        echo "$response" | jq
+    else
+        echo "服务器未返回有效的 JSON 响应:"
+        echo "$response"
+    fi
 else
     echo "$response"
 fi
-
-echo "-----------------------------------"
