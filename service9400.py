@@ -4,7 +4,6 @@ import requests
 from io import BytesIO
 from fastapi import FastAPI, File, UploadFile
 from pydantic import BaseModel
-from retinaface import RetinaFace
 import onnxruntime as ort
 import mediapipe as mp
 from mediapipe.tasks import python
@@ -16,7 +15,7 @@ import time
 providers = [
     ('CUDAExecutionProvider', {
         'device_id': 0,
-        'gpu_mem_limit': 1 * 1024 * 1024 * 1024, # 限制 1GB，你可以根据显卡大小调整
+        'gpu_mem_limit': 4 * 1024 * 1024 * 1024, # 限制 4GB，你可以根据显卡大小调整
         'arena_extend_strategy': 'kSameAsRequested',
     }),
     'CPUExecutionProvider'
