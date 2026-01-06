@@ -106,7 +106,6 @@ async def recognize_emotion_upload(file: UploadFile = File(...)):
 
     try:
         contents = await file.read()
-        read_time = time.time()
 
         # 优化点：直接用 cv2 解码，跳过 PIL 转换
         nparr = np.frombuffer(contents, np.uint8)
@@ -115,20 +114,18 @@ async def recognize_emotion_upload(file: UploadFile = File(...)):
         if frame is None:
             return {"code": 400, "msg": "图片解码失败"}
 
-        detect_start = time.time()
         label, confidence, preds = predict_emotion_from_image(frame)
-        detect_time = time.time() - detect_start
 
         if label is None:
             return {"code": 404, "msg": "未检测到人脸"}
-
-        total_time = time.time() - start_time
-        print(f"[Response] {1000*total_time:.3f}ms | {label} | {confidence}")
 
         # 构建返回结果（复用原来的逻辑）
         value = EMOTION_MAP.get(label, 0)
         emotionValueList = {EMOTIONS[i]: round(float(preds[i] * 100)) for i in range(len(EMOTIONS))}
         emotionValueList = dict(sorted(emotionValueList.items(), key=lambda x: x[1], reverse=True))
+
+        total_time = time.time() - start_time
+        print(f"[Response] {1000*total_time:.3f}ms | {label} | {confidence:.2f}")
 
         return {
             "emotionSign": label,
