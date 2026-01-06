@@ -146,4 +146,4 @@ async def recognize_emotion_upload(file: UploadFile = File(...)):
 
 # 启动服务
 if __name__ == "__main__":
-    uvicorn.run("service9400:app", host="0.0.0.0", port=9400, workers=4)
+    uvicorn.run("service9400:app", host="0.0.0.0", port=9400, workers=1)
