@@ -1,15 +1,35 @@
 import cv2
 import numpy as np
-import requests
-from io import BytesIO
 from fastapi import FastAPI, File, UploadFile
-from pydantic import BaseModel
 import onnxruntime as ort
 import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 import uvicorn
 import time
+import logging
+from logging.handlers import TimedRotatingFileHandler
+logger = logging.getLogger('emotion_service')
+logger.setLevel(logging.DEBUG)
+# 创建按天滚动的handler
+handler = TimedRotatingFileHandler(
+    filename='logs/app.log',   # 基础文件名
+    when='midnight',           # 按天切割（midnight表示午夜）
+    interval=1,                # 间隔1天
+    backupCount=36500,         # 保留日志
+    encoding='utf-8'
+)
+# 设置格式
+formatter = logging.Formatter(
+    '%(asctime)s - %(levelname)s - %(message)s',
+    datefmt='%Y-%m-%d %H:%M:%S'
+)
+
+def namer(name):
+    return name.replace('app.log', 'app.') + '.log'
+handler.setFormatter(formatter)
+handler.namer = namer
+logger.addHandler(handler)
 
 # 指定推理引擎：优先使用 CUDA(GPU)，并限制显存占用，防止一个进程跑满
 providers = [
@@ -125,7 +145,7 @@ async def recognize_emotion_upload(file: UploadFile = File(...)):
         emotionValueList = dict(sorted(emotionValueList.items(), key=lambda x: x[1], reverse=True))
 
         total_time = time.time() - start_time
-        print(f"[Response] {1000*total_time:.3f}ms | {label} | {confidence:.2f}")
+        logger.info("[Response] %.3fms | %s | %.2f", 1000*total_time, label, confidence)
 
         return {
             "emotionSign": label,
@@ -136,10 +156,10 @@ async def recognize_emotion_upload(file: UploadFile = File(...)):
         }
 
     except Exception as e:
-        print(f"[Error] {e}")
+        logger.error(f"[Error] {e}")
         return {"code": 400, "msg": f"图片解析失败: {e}"}
 
 
 # 启动服务
 if __name__ == "__main__":
-    uvicorn.run("service9400:app", host="0.0.0.0", port=9400, workers=1)
+    uvicorn.run("service9400:app", host="0.0.0.0", port=9400, log_level="error", workers=1)
